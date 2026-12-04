@@ -5,7 +5,7 @@ Endless, procedurally generated neon arcade action with a real CRT glow.</p>
 
 <p align="center">
   <a href="../../releases/latest"><b>⬇ Download</b></a> ·
-  <b>▶ Play in browser</b> (GitHub Pages: <code>https://&lt;you&gt;.github.io/voltedge/play/</code>) ·
+  <a href="https://advaithsajith.github.io/voltedge/play/"><b>▶ Play in browser</b></a> · <a href="https://advaithsajith.github.io/voltedge/"><b>Website</b></a> ·
   <b>itch.io</b>
 </p>
 
