@@ -1,0 +1,93 @@
+# Builds every platform. Push a tag like v1.0.0 to publish a GitHub Release with all files attached.
+# Set the repository secrets BUTLER_API_KEY and ITCH_TARGET (e.g. "yourname/voltedge") to also push to itch.io.
+name: build & release
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  web:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: cd web && zip -qr -X ../VOLTEDGE-web.zip index.html manifest.webmanifest sw.js icons
+      - uses: actions/upload-artifact@v4
+        with: { name: web, path: VOLTEDGE-web.zip }
+
+  mac:
+    runs-on: macos-14
+    steps:
+      - uses: actions/checkout@v4
+      - run: VERSION="${GITHUB_REF_NAME#v}" ./mac/build_mac.sh
+      - uses: actions/upload-artifact@v4
+        with: { name: mac, path: dist/VOLTEDGE-mac.zip }
+
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - working-directory: desktop
+        run: |
+          npm install
+          npx electron-builder --win nsis portable --publish never
+      - uses: actions/upload-artifact@v4
+        with: { name: windows, path: 'dist/*.exe' }
+
+  linux:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - working-directory: desktop
+        run: |
+          npm install
+          npx electron-builder --linux AppImage --publish never
+      - uses: actions/upload-artifact@v4
+        with: { name: linux, path: 'dist/*.AppImage' }
+
+  android:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      - uses: android-actions/setup-android@v3
+      - working-directory: android
+        run: ./gradlew assembleRelease
+      - run: cp android/app/build/outputs/apk/release/app-release.apk VOLTEDGE-android.apk
+      - uses: actions/upload-artifact@v4
+        with: { name: android, path: VOLTEDGE-android.apk }
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [web, mac, windows, linux, android]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { path: out, merge-multiple: true }
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: out/*
+          generate_release_notes: true
+      - name: push to itch.io
+        env:
+          BUTLER_API_KEY: ${{ secrets.BUTLER_API_KEY }}
+          ITCH_TARGET: ${{ secrets.ITCH_TARGET }}
+        if: env.BUTLER_API_KEY != ''
+        run: |
+          curl -L -o butler.zip https://broth.itch.zone/butler/linux-amd64/LATEST/archive/default
+          unzip -q butler.zip && chmod +x butler
+          V="${GITHUB_REF_NAME#v}"
+          ./butler push out/VOLTEDGE-web.zip "$ITCH_TARGET:html5" --userversion "$V"
+          ./butler push out/VOLTEDGE-mac.zip "$ITCH_TARGET:mac" --userversion "$V"
+          ./butler push out/VOLTEDGE-android.apk "$ITCH_TARGET:android" --userversion "$V"
+          for f in out/*win*.exe; do ./butler push "$f" "$ITCH_TARGET:windows" --userversion "$V"; break; done
+          for f in out/*.AppImage; do ./butler push "$f" "$ITCH_TARGET:linux" --userversion "$V"; done

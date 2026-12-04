@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>VOLTEDGE — one-cut neon arcade action</title>
+<meta name="description" content="VOLTEDGE is an endless, procedurally generated neon action game. One hit kills you, one cut kills them. Deflect bullets, grapple, slow time, chase the high score.">
+<meta property="og:title" content="VOLTEDGE">
+<meta property="og:description" content="One cut. No mercy. No end. Endless neon arcade action with a CRT glow.">
+<meta property="og:image" content="press/social_1280x640.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="play/icons/icon-192.png">
+<style>
+  :root { --bg: #06040c; --pink: #ff2a85; --cyan: #00f0ff; --gold: #ffd23f; --ink: #d8e2ff; --dim: #7f8bb0; }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.6 ui-monospace, "SF Mono", Menlo, Consolas, monospace; }
+  body::after { content: ""; position: fixed; inset: 0; pointer-events: none; z-index: 99;
+    background: repeating-linear-gradient(0deg, rgba(0,0,0,.22) 0 1px, transparent 1px 3px); mix-blend-mode: multiply; }
+  a { color: var(--cyan); }
+  .wrap { max-width: 1080px; margin: 0 auto; padding: 0 24px; }
+  header.hero { position: relative; min-height: 92vh; display: grid; place-items: end center; text-align: center; overflow: hidden;
+    background: radial-gradient(ellipse at 50% 120%, rgba(255,42,133,.35), transparent 60%), url(press/keyart_1280x720.png) center top/cover no-repeat; }
+  header.hero::before { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(6,4,12,.15), rgba(6,4,12,.2) 60%, var(--bg)); }
+  .hero-inner { position: relative; padding: 0 24px 5vh; }
+  .tag { letter-spacing: .3em; color: var(--pink); text-shadow: 0 0 12px var(--pink); font-weight: 700; }
+  .btns { display: flex; gap: 14px; justify-content: center; flex-wrap: wrap; }
+  .btns .btn { backdrop-filter: blur(4px); background-color: rgba(6,4,12,.6); }
+  .btn { display: inline-block; padding: 14px 26px; text-decoration: none; font-weight: 800; letter-spacing: .12em; text-transform: uppercase;
+    border: 2px solid var(--cyan); color: #fff; background: rgba(0,240,255,.12); box-shadow: 0 0 18px rgba(0,240,255,.35), inset 0 0 12px rgba(0,240,255,.2);
+    transition: transform .12s, box-shadow .12s, background .12s; }
+  .btn:hover { transform: translateY(-2px); background: rgba(0,240,255,.25); box-shadow: 0 0 28px rgba(0,240,255,.6); }
+  .btn.pink { border-color: var(--pink); background: rgba(255,42,133,.14); box-shadow: 0 0 18px rgba(255,42,133,.4); }
+  .btn.pink:hover { background: rgba(255,42,133,.3); }
+  h2 { font-size: 22px; letter-spacing: .25em; color: var(--gold); text-shadow: 0 0 10px rgba(255,210,63,.6); margin: 72px 0 20px; }
+  h2::before { content: "► "; color: var(--pink); }
+  .pitch { font-size: 19px; max-width: 760px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 16px; }
+  .card { border: 1px solid #23264a; background: linear-gradient(180deg, #0d0a1d, #08061a); padding: 18px; position: relative; }
+  .card::before { content: ""; position: absolute; left: 0; top: 0; right: 0; height: 2px; background: var(--c, var(--cyan)); box-shadow: 0 0 12px var(--c, var(--cyan)); }
+  .card b { color: #fff; display: block; margin-bottom: 6px; letter-spacing: .08em; }
+  .card p { margin: 0; color: var(--dim); font-size: 14px; }
+  .shots { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 14px; }
+  .shots img { width: 100%; display: block; border: 1px solid #23264a; image-rendering: pixelated; cursor: zoom-in; }
+  .play { position: relative; aspect-ratio: 16/9; border: 2px solid var(--pink); box-shadow: 0 0 40px rgba(255,42,133,.35); background: #000; }
+  .play iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+  .play .start { position: absolute; inset: 0; display: grid; place-items: center; background: url(press/01_title.png) center/cover; cursor: pointer; }
+  .play .start span { background: rgba(0,0,0,.6); }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid #1a1d38; }
+  th { color: var(--cyan); letter-spacing: .1em; font-weight: 700; }
+  td:first-child { color: #fff; }
+  .dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; }
+  .dl a { text-align: center; }
+  footer { margin: 90px 0 40px; color: var(--dim); font-size: 13px; text-align: center; }
+  #lightbox { position: fixed; inset: 0; background: rgba(0,0,0,.9); display: none; place-items: center; z-index: 100; cursor: zoom-out; }
+  #lightbox img { max-width: 94vw; max-height: 90vh; image-rendering: pixelated; }
+</style>
+</head>
+<body>
+<header class="hero">
+  <div class="hero-inner">
+    <div class="btns">
+      <a class="btn pink" href="#play">▶ Play in browser</a>
+      <a class="btn" href="#download">⬇ Download</a>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+  <h2>THE PITCH</h2>
+  <p class="pitch">You die in one hit. So does everyone else. VOLTEDGE drops you into an endless stack of
+  procedurally generated neon rooms. Cut bullets back at the people who fired them, hook across the room,
+  slow time to a crawl, and string kills into combos while the CRT hums. Every room is new. Every run ends. Your initials go on the board.</p>
+
+  <h2>FEATURES</h2>
+  <div class="grid">
+    <div class="card" style="--c:var(--pink)"><b>ENDLESS RUN</b><p>Procedurally generated rooms that never end. 3 lives, extra life every 5 rooms, top-10 arcade high-score table with initials.</p></div>
+    <div class="card"><b>LEVEL SELECT</b><p>30 hand-seeded levels with par times. Beat the clock for S-rank and unlock the next stage.</p></div>
+    <div class="card" style="--c:var(--gold)"><b>10 SKINS</b><p>Unlock new suits by reaching deeper rooms, racking up kills and earning S-ranks.</p></div>
+    <div class="card" style="--c:#39ff9f"><b>ARC HOOK</b><p>Grapple onto walls to zip around, or hook an enemy and yank yourself in for the kill.</p></div>
+    <div class="card" style="--c:var(--pink)"><b>VOLT STRIKE</b><p>Fill the volt meter with stylish kills, then chain-teleport through every enemy on screen.</p></div>
+    <div class="card"><b>OVERCLOCK</b><p>Slow time to read the red laser sights, then deflect the shot straight back.</p></div>
+    <div class="card" style="--c:var(--gold)"><b>REAL CRT GLOW</b><p>Curved tube, scanlines, bloom and an aperture grille. Press V to toggle it off.</p></div>
+    <div class="card" style="--c:#39ff9f"><b>PLAY ANYWHERE</b><p>Keyboard and mouse, any controller, or touch. Browser, Windows, macOS, Linux and Android.</p></div>
+  </div>
+
+  <h2 id="play">PLAY NOW</h2>
+  <div class="play" id="playbox">
+    <div class="start" onclick="this.outerHTML='<iframe src=&quot;play/&quot; allow=&quot;fullscreen; gamepad; autoplay&quot; allowfullscreen></iframe>'"><span class="btn pink">▶ Insert coin</span></div>
+  </div>
+  <p style="color:var(--dim);font-size:13px">Tip: click inside the game first so it gets your keyboard. <a href="play/" target="_blank">Open full screen ↗</a></p>
+
+  <h2>SCREENSHOTS</h2>
+  <div class="shots">
+    <img src="press/02_gameplay.png" alt="Slashing a gunner in slow motion on a rainy rooftop">
+    <img src="press/06_volt_strike.png" alt="Volt Strike chaining through enemies">
+    <img src="press/05_gameplay_vault.png" alt="The Data Vault sector under low gravity">
+    <img src="press/03_level_select.png" alt="Level select with ranks">
+    <img src="press/04_skins.png" alt="Skin customisation screen">
+    <img src="press/07_level_clear.png" alt="S-rank level clear">
+  </div>
+
+  <h2>CONTROLS</h2>
+  <table>
+    <tr><th>ACTION</th><th>KEYBOARD + MOUSE</th><th>CONTROLLER</th><th>TOUCH</th></tr>
+    <tr><td>Move</td><td>A / D</td><td>Left stick / D-pad</td><td>Left-side stick</td></tr>
+    <tr><td>Jump / wall-jump</td><td>W / Space</td><td>A</td><td>JUMP</td></tr>
+    <tr><td>Cut (deflects bullets)</td><td>Left click (aim with mouse)</td><td>X (aim: right stick / auto)</td><td>CUT (auto-aim)</td></tr>
+    <tr><td>Dodge roll</td><td>Ctrl or S + direction</td><td>B</td><td>ROLL</td></tr>
+    <tr><td>Arc Hook</td><td>Q</td><td>RB</td><td>HOOK</td></tr>
+    <tr><td>Overclock (slow-mo)</td><td>Shift / right click</td><td>RT / LT</td><td>OC</td></tr>
+    <tr><td>Volt Strike</td><td>F</td><td>LB</td><td>VOLT</td></tr>
+    <tr><td>Pick up / throw</td><td>E</td><td>Y</td><td>ITEM</td></tr>
+    <tr><td>Retry room · Pause</td><td>R · Esc</td><td>Select · Start</td><td>II</td></tr>
+    <tr><td>CRT filter · Sound</td><td>V · M</td><td>—</td><td>—</td></tr>
+  </table>
+
+  <h2 id="download">DOWNLOAD</h2>
+  <div class="dl">
+    <a class="btn" href="../../releases/latest">Windows</a>
+    <a class="btn" href="../../releases/latest">macOS</a>
+    <a class="btn" href="../../releases/latest">Linux</a>
+    <a class="btn pink" href="../../releases/latest">Android APK</a>
+  </div>
+  <p style="color:var(--dim);font-size:13px">macOS: the app is not notarized yet. The first time, right-click VOLTEDGE.app and choose Open.
+  Android: allow installs from your browser or file manager, then open the APK. On phones you can also open this page and use “Add to Home Screen” for an offline install.</p>
+
+  <footer>VOLTEDGE © 2026 · made with one HTML file, Web Audio and too much neon</footer>
+</main>
+<div id="lightbox" onclick="this.style.display='none'"><img alt=""></div>
+<script>
+  // GitHub Pages lives at user.github.io/repo/, so point download buttons at the repo's releases page.
+  (function () {
+    var m = location.hostname.match(/^([^.]+)\.github\.io$/), repo = location.pathname.split('/')[1];
+    if (m && repo) document.querySelectorAll('.dl a').forEach(function (a) { a.href = 'https://github.com/' + m[1] + '/' + repo + '/releases/latest'; });
+    document.querySelectorAll('.shots img').forEach(function (i) { i.onclick = function () { var l = document.getElementById('lightbox'); l.firstChild.src = i.src; l.style.display = 'grid'; }; });
+  })();
+</script>
+</body>
+</html>

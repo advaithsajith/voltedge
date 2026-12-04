@@ -1,0 +1,25 @@
+{
+  "name": "voltedge",
+  "productName": "VOLTEDGE",
+  "version": "1.0.0",
+  "description": "One-cut neon arcade action.",
+  "main": "main.js",
+  "author": "VOLTEDGE",
+  "license": "UNLICENSED",
+  "scripts": {
+    "start": "electron .",
+    "dist:win": "electron-builder --win portable nsis",
+    "dist:linux": "electron-builder --linux AppImage"
+  },
+  "devDependencies": { "electron": "^33.0.0", "electron-builder": "^25.1.8" },
+  "build": {
+    "appId": "com.voltedge.game",
+    "productName": "VOLTEDGE",
+    "directories": { "output": "../dist" },
+    "files": ["main.js", "icon.png", { "from": "../web", "to": "web", "filter": ["index.html", "manifest.webmanifest", "icons/**"] }],
+    "win": { "icon": "icon.ico", "target": ["nsis", "portable"], "artifactName": "VOLTEDGE-${version}-win-${arch}.${ext}" },
+    "nsis": { "oneClick": true, "shortcutName": "VOLTEDGE" },
+    "portable": { "artifactName": "VOLTEDGE-${version}-win-portable.${ext}" },
+    "linux": { "icon": "icon.png", "category": "Game", "artifactName": "VOLTEDGE-${version}-linux.${ext}" }
+  }
+}
