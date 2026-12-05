@@ -89,6 +89,8 @@ VOLTEDGE drops you into an endless stack of procedurally generated neon rooms. C
 
 ### ► MODES
 - **ENDLESS RUN**: infinite procedural rooms. 3 lives, a 1UP every 5 rooms, random room modifiers (LOW-G, BLACKOUT, OVERDRIVE) that multiply your score, and a top-10 arcade table.
+- **DAILY RUN**: one seeded run per day, the same rooms for everyone.
+- **ZEN MODE** (bonus): no death, no clock, enemies never fight back. Just flow.
 - **LEVEL SELECT**: 30 fixed levels with par times. Beat the clock for an **S-RANK**.
 - **SKINS**: 10 suits to unlock by going deeper, killing more and ranking higher.
 
@@ -97,7 +99,11 @@ VOLTEDGE drops you into an endless stack of procedurally generated neon rooms. C
 - **ARC HOOK**: grapple to walls, or hook an enemy and yank yourself into the kill.
 - **OVERCLOCK**: slow time to read the red laser sights.
 - **VOLT STRIKE**: fill the meter with style kills, then chain-teleport through everything on screen.
-- Roll through lasers, kick doors into faces, throw bottles, light barrels.
+- Roll through lasers, kick doors into faces, throw bottles, light barrels, bounce off jump pads.
+- **STYLE RANK**: climb from D to SSS for a score multiplier. The last kill of each room plays a slow-mo kill cam.
+
+### ► KNOW YOUR ENEMY
+Gunners, bruisers, shield bulwarks, ceiling sentries, sniper **drones** and teleporting **blinkers**. From room 8, gold-crowned **elites** react faster and are worth double. 8 sectors, including open arena halls.
 
 ### ► FEATURES
 - Real CRT filter: curved tube, scanlines, bloom, aperture grille (press **V** to toggle).

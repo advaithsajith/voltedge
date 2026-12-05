@@ -20,13 +20,16 @@ You die in one hit. So does everyone else. Cut bullets back at whoever fired the
 
 ## Features
 
-- **Endless Run**: infinite procedurally generated rooms across 5 sectors (Neon Stacks, Underline Metro, Biodome 9, Data Vault, Skydeck). 3 lives, extra life every 5 rooms, room modifiers (LOW-G, BLACKOUT, OVERDRIVE) for bonus multipliers, and an arcade top-10 table with initials.
+- **Endless Run**: infinite procedurally generated rooms across 8 sectors (Neon Stacks, Underline Metro, Biodome 9, Data Vault, Skydeck, Sakura Grid, Solar Foundry, Frost Core), including open arena halls with floating platforms and jump pads. 3 lives, extra life every 5 rooms, room modifiers (LOW-G, BLACKOUT, OVERDRIVE) for bonus multipliers, and an arcade top-10 table with initials.
+- **Daily Run**: one seeded run per day, the same rooms for everyone. Your best score for the day is saved.
+- **Zen Mode** (bonus): no death, no clock, enemies that never fight back. Just flow.
 - **Level Select**: 30 fixed levels with par times and S/A/B/C ranks. Clear one to unlock the next.
 - **10 unlockable skins**: earned by reaching deeper rooms, racking up kills and collecting S-ranks.
 - **Arc Hook** grapple: zip to walls and ceilings, or hook an enemy and yank yourself in for the kill.
 - **Volt Strike** finisher: fill the meter with stylish kills, then chain-teleport through everything on screen.
 - **Overclock** slow-mo, bullet deflection, wall-jumps, dodge rolls, throwable items, doors that stun, exploding barrels, lasers and ceiling sentries.
-- **Style scoring**: PARRY, HOOKED, BACKSTAB, BOOM, AIR, THROWN, STUNNED and VOLT kills, with combos up to x8.
+- **Style scoring**: PARRY, HOOKED, BACKSTAB, BOOM, AIR, THROWN, STUNNED and VOLT kills, combos up to x8, and a D-to-SSS style rank that multiplies every kill. The last kill in a room plays a slow-mo kill cam.
+- **Six enemy types**: gunners, bruisers, shield bulwarks, ceiling sentries, sniper drones and teleporting blinkers. Gold-crowned elites from room 8 react faster and are worth double.
 - **CRT filter**: curved tube, scanlines, bloom, aperture grille and chroma fringe (press `V` to toggle).
 - **Keyboard + mouse, any controller, and touch**, all fully supported.
 - Fully procedural pixel art and synthwave soundtrack (Web Audio). No asset files: the whole game is one HTML file.
