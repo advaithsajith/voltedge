@@ -329,7 +329,7 @@ const saveScores = () => { try { localStorage.setItem('voltedge.scores', JSON.st
 const hiScore = () => Math.max(score, scores[0] ? scores[0].s : 0);
 
 // progress / level select / skins
-const LEVEL_SEED = 0x5EED1E, NLEVELS = 30, MENU_STATES = ['title', 'levels', 'skins', 'howto'];
+const LEVEL_SEED = 0x5EED1E, NLEVELS = 30, MENU_STATES = ['title', 'levels', 'skins', 'howto', 'cutscene'];
 let coverV = 0, mode = 'endless', menuSel = 0, lvlSel = 0, skinSel = 0, hits = [], newSkin = null, newBest = false;
 let prog = { unlocked: 1, best: {}, rank: {}, skin: 0, bestRoom: 1, kills: 0, seen: [0] };
 try { const s = JSON.parse(localStorage.getItem('voltedge.progress') || 'null'); if (s) prog = Object.assign(prog, s); } catch (e) { }
@@ -1198,7 +1198,12 @@ function roomClear() {
   sfx('clear');
 }
 function nextRoom() {
-  if (mode === 'level') { state = 'levels'; stT = 0; lvlSel = Math.min(room, NLEVELS - 1); if (lvlSel >= prog.unlocked) lvlSel = prog.unlocked - 1; return; }
+  if (mode === 'level') {
+    const back = () => { state = 'levels'; stT = 0; lvlSel = Math.min(room, NLEVELS - 1); if (lvlSel >= prog.unlocked) lvlSel = prog.unlocked - 1; };
+    if (room === NLEVELS && !prog.ending) { prog.ending = 1; saveProg(); startCut('ending', back); } else back();
+    return;
+  }
+  if (room === 30 && mode !== 'zen' && !prog.ending) { prog.ending = 1; saveProg(); startCut('ending', () => nextRoom()); return; }
   score += tally.total - tally.added;
   if (tally.oneUp) lives++;
   room++; attempts = 1; roomStartScore = score;
@@ -1218,15 +1223,17 @@ function startLevel(n) {
   loadRoom(n); state = 'play'; W.cardT = 0; wasSlow = false;
 }
 function quitRun() { if (mode === 'level') { state = 'levels'; stT = 0; lvlSel = room - 1; AU.musicOn = true; } else goTitle(); }
-const MENU_ITEMS = ['ENDLESS RUN', 'DAILY RUN', 'LEVEL SELECT', 'ZEN MODE', 'SKINS', 'HIGH SCORES', 'HOW TO PLAY'];
+const MENU_ITEMS = ['ENDLESS RUN', 'DAILY RUN', 'LEVEL SELECT', 'ZEN MODE', 'STORY', 'SKINS', 'HIGH SCORES', 'HOW TO PLAY'];
 function menuInput(k) {
+  if (state === 'cutscene') { cutInput(k); return; }
   if (state === 'title') {
     if (k === 'up') { menuSel = (menuSel + MENU_ITEMS.length - 1) % MENU_ITEMS.length; sfx('blip'); }
     else if (k === 'down') { menuSel = (menuSel + 1) % MENU_ITEMS.length; sfx('blip'); }
     else if (k === 'ok') {
       auInit(); AU.musicOn = true; stT = 0;
       const it = MENU_ITEMS[menuSel];
-      if (it === 'ENDLESS RUN') startGame('endless');
+      if (it === 'ENDLESS RUN') { if (!prog.intro) { prog.intro = 1; saveProg(); startCut('intro', () => startGame('endless')); } else startGame('endless'); }
+      else if (it === 'STORY') startCut('intro', prog.ending ? () => startCut('ending') : null);
       else if (it === 'DAILY RUN') startGame('daily');
       else if (it === 'ZEN MODE') startGame('zen');
       else if (it === 'LEVEL SELECT') { state = 'levels'; lvlSel = clamp(lvlSel, 0, prog.unlocked - 1); sfx('blip'); }
@@ -1324,7 +1331,7 @@ addEventListener('contextmenu', e => e.preventDefault());
 addEventListener('blur', () => { for (const k in keys) keys[k] = false; mouse.r = false; if (state === 'play') state = 'pause'; });
 // returns true when the click/tap was consumed by a menu screen
 function menuClick(q) {
-  if (MENU_STATES.includes(state)) { const bxq = q.x * BS, byq = q.y * BS; for (let i = hits.length - 1; i >= 0; i--) { const h = hits[i]; if (bxq >= h.x && bxq <= h.x + h.w && byq >= h.y && byq <= h.y + h.h) { h.fn(); return true; } } if (state === 'howto') menuInput('ok'); return true; }
+  if (MENU_STATES.includes(state)) { const bxq = q.x * BS, byq = q.y * BS; for (let i = hits.length - 1; i >= 0; i--) { const h = hits[i]; if (bxq >= h.x && bxq <= h.x + h.w && byq >= h.y && byq <= h.y + h.h) { h.fn(); return true; } } if (state === 'howto') menuInput('ok'); if (state === 'cutscene') cutInput('ok'); return true; }
   if (state === 'scores') { if (stT > 0.6) goTitle(); return true; }
   if (state === 'gameover') { if (stT > 1.2) gameOverDone(); return true; }
   if (state === 'pause') { state = 'play'; return true; }
@@ -2040,6 +2047,249 @@ function backBtn(g) {
   hit(4, 4, 50, 16, () => menuInput('back'));
 }
 function hintLine(g, kb, padTxt, touchTxt) { txt(g, inputMode === 'pad' ? padTxt : inputMode === 'touch' ? touchTxt : kb, BW / 2, BH - 12, 1, '#55607f', 'center'); }
+// ---------------------------------------------------------------- cutscenes: pixel-art still shots with light animation
+const HERO = [
+  '.....aaaa.....',
+  '....aaaaaa....',
+  '....abbbba....',
+  '....aaaaaa....',
+  '.....aaaa.....',
+  '...ssaaaass...',
+  '..cccccccccss.',
+  '.cccccccccccss',
+  '.ccccccccccc.s',
+  '.cccc.cc.cccc.',
+  '.ccc.cccc.ccc.',
+  '.ccc.cccc.ccc.',
+  '.cc..cccc..cc.',
+  '..d..cccc..d..',
+  '.....cccc.....',
+  '....cccccc....',
+  '....ccc.ccc...',
+  '....cc...cc...',
+  '....cc...cc...',
+  '....cc...cc...',
+  '...eee...eee..',
+];
+const CUTS = {
+  intro: [
+    { d: 'city', s: ['2089. THE CITY RUNS ON VOLTAGE.', 'AND HALCYON OWNS EVERY VOLT.'] },
+    { d: 'beacon', s: ['THEY BUILT A SIGNAL THAT CAN REWIND THE NIGHT.', 'EVERY MISTAKE, ERASED. EVERY WITNESS, UNDONE.'] },
+    { d: 'hero', s: ['THEY GAVE THE ONLY KEY TO ONE OPERATOR.', 'ME.'] },
+    { d: 'blade', s: ['TONIGHT I STOP RUNNING THEIR ERRANDS.', 'TONIGHT I CUT THE WIRE.'] },
+    { d: 'leap', s: ['ONE CUT. NO MERCY. NO END.'] },
+  ],
+  ending: [
+    { d: 'dark', s: ['THE TOWER GOES DARK.', 'THE SIGNAL DIES WITH IT.'] },
+    { d: 'dawn', s: ['FOR THE FIRST TIME IN YEARS,', 'THE NIGHT CANNOT BE UNDONE.'] },
+    { d: 'walk', s: ['NO MORE LOOPS. ONE LIFE.', 'MAKE IT COUNT.          THE END...?'] },
+  ],
+};
+let cs = null;
+const cutLen = P => P.s.join(' ').length;
+function startCut(id, then) { auInit(); AU.musicOn = true; cs = { id, i: 0, t: 0, then }; state = 'cutscene'; stT = 0; sfx('coin'); }
+function nextPanel() { cs.i++; cs.t = 0; if (cs.i >= CUTS[cs.id].length) endCut(); else sfx('blip'); }
+function endCut() { const f = cs.then; cs = null; stT = 0; if (f) f(); else { state = 'title'; } }
+function cutInput(k) {
+  if (!cs) return;
+  if (k === 'back') { sfx('blip'); endCut(); return; }
+  if (k !== 'ok' && k !== 'right') return;
+  const P = CUTS[cs.id][cs.i];
+  if (cs.t * 30 < cutLen(P)) cs.t = cutLen(P) / 30 + 0.01; else nextPanel();
+}
+function updCut(rdt) {
+  const P = CUTS[cs.id][cs.i], n0 = Math.floor(cs.t * 30);
+  cs.t += rdt;
+  const n1 = Math.floor(cs.t * 30), L = cutLen(P);
+  if (n1 > n0 && n1 <= L && n1 % 2 === 0 && P.s.join(' ')[n1 - 1] !== ' ') sfx('tick', 0.35);
+  if (cs.t > L / 30 + 3.2) nextPanel();
+}
+const R2 = (g, x, y, w, h, c) => { g.fillStyle = c; g.fillRect(Math.round(x), Math.round(y), w, h); };
+function cutSky(g, cols, y0 = 30, y1 = 240) {
+  const n = cols.length, h = (y1 - y0) / n;
+  for (let i = 0; i < n; i++) {
+    R2(g, 0, y0 + i * h, BW, Math.ceil(h) + 1, cols[i]);
+    if (i < n - 1) { g.fillStyle = cols[i + 1]; const yb = Math.round(y0 + (i + 1) * h); for (let x = 0; x < BW; x += 2) { g.fillRect(x, yb - 3, 1, 1); g.fillRect(x + 1, yb - 2, 1, 1); g.fillRect(x, yb - 1, 1, 1); } }
+  }
+}
+function cutDisc(g, cx, cy, r, c, stripes, bg) {
+  g.fillStyle = c;
+  for (let dy = -r; dy <= r; dy++) { const w = Math.floor(Math.sqrt(r * r - dy * dy)); g.fillRect(Math.round(cx - w), Math.round(cy + dy), w * 2 + 1, 1); }
+  if (stripes) { g.fillStyle = bg; for (let i = 0; i < 6; i++) g.fillRect(Math.round(cx - r - 1), Math.round(cy + 4 + i * 4), r * 2 + 3, 1 + (i >> 1)); }
+}
+function cutSkyline(g, ox, base, minH, maxH, col, win, seed, lit) {
+  let x = -60 - Math.round(ox), k = 0;
+  while (x < BW + 10) {
+    const w = 14 + Math.floor(hash(k, seed) * 26), h = minH + Math.floor(hash(seed, k) * (maxH - minH));
+    R2(g, x, base - h, w, h, col);
+    if (hash(k * 3, seed) < 0.3) R2(g, x + (w >> 1), base - h - 7, 1, 7, col);
+    if (hash(k * 5, seed) < 0.25) R2(g, x + 2, base - h - 3, w - 4, 3, col);
+    for (let wy = 3; wy < h - 2; wy += 4) for (let wx = 2; wx < w - 2; wx += 3) {
+      const hv = hash(wx * 7 + k * 131, wy + seed);
+      if (hv < 0.3 * lit) { g.fillStyle = hv < 0.015 ? '#ff2a85' : win; g.globalAlpha = Math.floor(rt * 1.5 + hv * 90) % 9 ? 0.85 : 0.35; g.fillRect(x + wx, base - h + wy, 1, 1); }
+    }
+    g.globalAlpha = 1;
+    x += w + 1 + Math.floor(hash(k, seed + 5) * 4); k++;
+  }
+}
+function cutTower(g, cx, base, top, lit, scale = 1) {
+  cx = Math.round(cx);
+  for (let y = top; y < base; y++) { const w = Math.round((16 + (y - top) * 0.12) * scale); R2(g, cx - w, y, w * 2, 1, '#0b0718'); }
+  R2(g, cx - 2 * scale, top - 34 * scale, 2 * scale, 34 * scale, '#0b0718');
+  R2(g, cx - 8 * scale, top - 6 * scale, 16 * scale, 6 * scale, '#0b0718');
+  for (let y = top + 8; y < base - 4; y += 6) for (let k = -2; k <= 2; k++) {
+    if (hash(k + 9, y) > lit) continue;
+    g.fillStyle = k === 0 ? '#ff2a85' : '#00f0ff'; g.globalAlpha = 0.5 + 0.4 * Math.sin(rt * 2 + y * 0.3 + k);
+    g.fillRect(cx + k * 5 * scale - 1, y, scale > 1 ? 2 : 1, 2);
+  }
+  g.globalAlpha = 1;
+  if (lit > 0.05 && Math.floor(rt * 1.6) % 2 === 0) { R2(g, cx - 2 * scale, top - 37 * scale, 3 * scale, 3 * scale, '#ff2a3a'); g.globalAlpha = 0.25; R2(g, cx - 6 * scale, top - 41 * scale, 11 * scale, 11 * scale, '#ff2a3a'); g.globalAlpha = 1; }
+}
+function cutRain(g, t, n, col, ang = 0.25) {
+  g.fillStyle = col;
+  for (let i = 0; i < n; i++) {
+    const sp = 0.6 + hash(i, 3), y = 30 + ((hash(i, 2) * 210 + t * 240 * sp) % 210), x = ((hash(i, 1) * (BW + 60) - t * 240 * sp * ang) % (BW + 60) + BW + 60) % (BW + 60) - 30;
+    g.fillRect(Math.round(x), Math.round(y), 1, 4); g.fillRect(Math.round(x - 1), Math.round(y + 4), 1, 2);
+  }
+}
+function heroSprite(g, x, y, s, t, opt = {}) {
+  const pal = { a: '#141024', b: '#00f0ff', s: '#ff2a85', c: '#1b1530', d: '#2a2440', e: '#0b0912' };
+  const flip = opt.flip ? -1 : 1, Wd = HERO[0].length, A = opt.alpha === undefined ? 1 : opt.alpha;
+  const at = (r, c, dx = 0) => [Math.round(x + (flip > 0 ? c : Wd - 1 - c) * s + dx), Math.round(y + r * s)];
+  const wind = (r, c, ch) => ch === 's' && c >= 10 ? Math.round(Math.sin(t * 9 + c) * (c - 9) * 0.6) * flip : r >= 15 ? Math.round(Math.sin(t * 5 + r) * 0.5) : 0;
+  g.fillStyle = opt.rim || '#ff2a85'; g.globalAlpha = 0.55 * A;
+  HERO.forEach((row, r) => [...row].forEach((ch, c) => { if (ch === '.') return; const [px, py] = at(r, c, wind(r, c, ch) * s); g.fillRect(px - 1, py - 1, s + 2, s + 2); }));
+  g.globalAlpha = A;
+  HERO.forEach((row, r) => [...row].forEach((ch, c) => {
+    if (ch === '.') return; const [px, py] = at(r, c, wind(r, c, ch) * s);
+    g.fillStyle = pal[ch]; if (ch === 'b') g.globalAlpha = A * (0.7 + 0.3 * Math.sin(t * 4)); g.fillRect(px, py, s, s); g.globalAlpha = A;
+  }));
+  g.globalAlpha = 1;
+  if (opt.blade) {
+    const [hx, hy] = at(13, 11); g.fillStyle = '#bff8ff';
+    for (let k = 0; k < 9 * s; k++) g.fillRect(hx + flip * (s + k * 0.55) | 0, hy + s + k | 0, Math.max(1, s >> 1), 1);
+    const gl = (t * 1.2) % 1; g.fillStyle = '#ffffff'; g.fillRect(hx + flip * (s + gl * 9 * s * 0.55) | 0, hy + s + gl * 9 * s | 0, 2, 2);
+  }
+}
+function cutCity(g, t, lit) {
+  cutSky(g, ['#07051a', '#110828', '#1b0a33', '#2a0d3e', '#3a0f44']);
+  for (let i = 0; i < 40; i++) { if (hash(i, 77) * 0.6 > lit + 0.1 && lit < 1) continue; g.globalAlpha = 0.3 + 0.5 * hash(i, Math.floor(rt * 2)); R2(g, hash(i, 11) * BW, 32 + hash(i, 12) * 90, 1, 1, '#ffffff'); }
+  g.globalAlpha = 1;
+  cutDisc(g, 380 - t * 2, 92, 24, '#ffb13b', true, '#2a0d3e');
+  cutSkyline(g, t * 3, 240, 50, 120, '#140d26', '#ffcf7a', 11, lit);
+  cutTower(g, 290 - t * 5, 240, 52, lit);
+  const bx2 = 30 + t * 11; R2(g, bx2, 74, 46, 12, '#1d1530'); R2(g, bx2 + 4, 86, 6, 3, '#1d1530'); R2(g, bx2 + 3, 77, 40, 6, '#00f0ff');
+  if (lit > 0.3) txt(g, 'HALCYON', bx2 + 23, 77, 1, '#06040c', 'center', null);
+  cutSkyline(g, t * 9, 240, 18, 70, '#08051a', '#7fe9ff', 23, lit);
+  cutRain(g, t, 90, 'rgba(170,190,255,0.45)');
+}
+const CUT_DRAW = {
+  city(g, t) { cutCity(g, t, 1); },
+  dark(g, t) { cutCity(g, t, clamp(1 - (t - 0.6) / 2.4, 0, 1)); if (t > 0.6 && t < 1.2 && Math.floor(t * 20) % 2) R2(g, 0, 30, BW, 210, 'rgba(255,255,255,0.08)'); },
+  beacon(g, t) {
+    cutSky(g, ['#04030e', '#0a0620', '#140a2e', '#1f0c38']);
+    const cx = 300, top = 140;
+    for (let y = top; y < 240; y++) { const w = 46 + Math.round((y - top) * 0.3); R2(g, cx - w, y, w * 2, 1, '#0b0718'); }
+    for (let y = top + 8; y < 240; y += 8) for (let k = -4; k <= 4; k++) { g.globalAlpha = 0.35 + 0.35 * Math.sin(rt * 3 + k + y); R2(g, cx + k * 9, y, 3, 2, k % 2 ? '#00f0ff' : '#9a6cff'); }
+    g.globalAlpha = 1;
+    R2(g, cx - 30, top - 10, 60, 10, '#140c28'); R2(g, cx - 4, top - 44, 8, 34, '#140c28'); R2(g, cx - 18, top - 52, 36, 8, '#1b1236');
+    g.save(); g.lineWidth = 1;
+    for (let k = 0; k < 4; k++) { const r = (t * 46 + k * 34) % 136; g.globalAlpha = 0.85 * (1 - r / 136); g.strokeStyle = k % 2 ? '#00f0ff' : '#ff2a85'; g.beginPath(); g.ellipse(cx + 0.5, top - 56.5, r, r * 0.35, 0, 0, TAU); g.stroke(); }
+    g.restore();
+    R2(g, cx - 3, top - 60, 6, 6, Math.floor(rt * 6) % 2 ? '#ffffff' : '#00f0ff');
+    // holographic clock, running backwards
+    const kx = 116, ky = 128, kr = 40;
+    g.globalAlpha = 0.18; cutDisc(g, kx, ky, kr, '#00f0ff'); g.globalAlpha = 1;
+    for (let i = 0; i < 12; i++) { const a = i * TAU / 12; R2(g, kx + Math.cos(a) * (kr - 4) - 1, ky + Math.sin(a) * (kr - 4) - 1, 2, 2, '#7fe9ff'); }
+    for (const [len, sp, c] of [[30, -5.5, '#ffffff'], [20, -0.6, '#ff2a85']]) { const a = t * sp - Math.PI / 2; for (let d = 0; d < len; d++) R2(g, kx + Math.cos(a) * d, ky + Math.sin(a) * d, 2, 2, c); }
+    if (blink(3)) txt(g, '◄◄ REWIND', kx, ky + kr + 8, 1, '#00f0ff', 'center', null);
+    for (let i = 0; i < 26; i++) { const y = 30 + ((hash(i, 4) * 210 - t * 30 * (1 + hash(i, 5))) % 210 + 210) % 210; g.globalAlpha = 0.6; R2(g, hash(i, 6) * BW, y, 1, 1, '#7fe9ff'); }
+    g.globalAlpha = 1;
+  },
+  hero(g, t) {
+    cutSky(g, ['#0a0418', '#1b0a2a', '#3a0f3a', '#5a1838']);
+    cutSkyline(g, t * 2, 214, 40, 100, '#1a0d26', '#ffb13b', 31, 1);
+    cutTower(g, 236 - t * 2, 214, 70, 1);
+    R2(g, 0, 200, BW, 40, '#0c0819'); R2(g, 0, 200, BW, 2, '#ff2a85'); g.globalAlpha = 0.25; R2(g, 0, 202, BW, 3, '#ff2a85'); g.globalAlpha = 1;
+    for (let x = 20; x < BW; x += 46) { R2(g, x, 206, 24, 3, '#1b1530'); R2(g, x + 10, 209, 3, 31, '#140f24'); }
+    const s = 5, hx = 96 - t * 1.5;
+    heroSprite(g, hx, 200 - HERO.length * s, s, t, { blade: true });
+    cutRain(g, t, 110, 'rgba(190,200,255,0.5)', 0.35);
+  },
+  blade(g, t) {
+    cutSky(g, ['#0a0414', '#160822', '#220a2e']);
+    for (let i = 0; i < 18; i++) { const r = 6 + hash(i, 8) * 16, x = (hash(i, 9) * (BW + 80) - t * 8 * (1 + hash(i, 1))) % (BW + 80) - 40; g.globalAlpha = 0.16; cutDisc(g, x, 46 + hash(i, 10) * 170, r | 0, ['#ff2a85', '#00f0ff', '#ffb13b', '#9a6cff'][i % 4]); }
+    g.globalAlpha = 1;
+    const y = 132, x0 = 120, x1 = 452;
+    R2(g, 36, y - 9, 84, 22, '#120e1e');
+    for (let k = 0; k < 7; k++) R2(g, 44 + k * 10, y - 9, 4, 22, '#2a2440');
+    R2(g, 116, y - 16, 8, 36, '#2a2440'); R2(g, 116, y - 16, 8, 2, '#ff2a85');
+    R2(g, x0, y - 2, x1 - x0, 7, '#5fc8e0'); R2(g, x0, y - 3, x1 - x0, 2, '#ffffff'); R2(g, x0, y + 5, x1 - x0, 2, '#1d4a5a');
+    for (let k = 0; k < 6; k++) R2(g, x1 + k, y - 2 + k, 1, 7 - k, '#5fc8e0');
+    const sx = x0 + ((t * 170) % (x1 - x0 + 40)) - 20;
+    g.save(); g.globalCompositeOperation = 'lighter'; g.globalAlpha = 0.9;
+    for (let k = -10; k <= 10; k++) { g.globalAlpha = 0.9 * (1 - Math.abs(k) / 11); if (sx + k > x0 && sx + k < x1) R2(g, sx + k, y - 3, 1, 10, '#ffffff'); }
+    g.globalAlpha = 0.6; R2(g, 300, y, 6, 2, Math.floor(rt * 1.6) % 2 ? '#ff2a3a' : '#661122');
+    g.restore();
+    for (let i = 0; i < 12; i++) { const ph = (t * 1.3 + hash(i, 2)) % 1, px = x0 + hash(i, 3) * (x1 - x0); if (ph < 0.25) { g.globalAlpha = 1 - ph * 4; R2(g, px - ph * 30, y - 4 - ph * 26, 1, 1, '#bff8ff'); R2(g, px + ph * 30, y - 4 - ph * 22, 1, 1, '#bff8ff'); } }
+    g.globalAlpha = 1;
+    cutRain(g, t, 60, 'rgba(190,200,255,0.35)', 0.1);
+  },
+  leap(g, t) {
+    cutSky(g, ['#0a0418', '#1b0a33', '#3a0f44']);
+    for (let i = 0; i < 46; i++) { const y = 30 + hash(i, 21) * 210, L = 20 + hash(i, 22) * 70, x = BW - ((t * 900 * (0.5 + hash(i, 23)) + hash(i, 24) * BW) % (BW + L)); g.globalAlpha = 0.25 + 0.3 * hash(i, 25); R2(g, x, y, L | 0, 1, i % 3 ? '#7fe9ff' : '#ff2a85'); }
+    g.globalAlpha = 1;
+    for (let y = 30; y < 240; y++) R2(g, 340 + Math.round((240 - y) * 0.08), y, 160, 1, '#0b0718');
+    for (let y = 40; y < 240; y += 7) for (let k = 0; k < 6; k++) { g.globalAlpha = 0.5 + 0.4 * Math.sin(rt * 3 + y + k); R2(g, 360 + k * 18 + Math.round((240 - y) * 0.08), y, 3, 2, k % 3 ? '#00f0ff' : '#ff2a85'); }
+    g.globalAlpha = 1;
+    const p = clamp(t / 2.2, 0, 1), e = 1 - Math.pow(1 - p, 3), s = 3;
+    const hx = 40 + e * 210, hy = 170 - Math.sin(p * Math.PI) * 70;
+    for (let k = 4; k >= 1; k--) heroSprite(g, hx - k * 24 * (1 - p * 0.4), hy + k * 4, s, t, { rim: '#00f0ff', alpha: 0.11 * (5 - k) });
+    heroSprite(g, hx, hy, s, t, { blade: true });
+    if (t > 2.0) {
+      const a = clamp((t - 2.0) / 0.25, 0, 1);
+      g.save(); g.strokeStyle = '#ffffff'; g.lineWidth = 3; g.globalAlpha = 1 - clamp((t - 2.6) / 0.8, 0, 1);
+      g.beginPath(); g.arc(hx + 40, hy + 30, 46, -1.9, -1.9 + 3.2 * a); g.stroke(); g.restore();
+    }
+    if (t > 2.2 && t < 3.2) R2(g, 0, 30, BW, 210, `rgba(255,255,255,${(1 - (t - 2.2)) * 0.8})`);
+    if (t > 2.6) { g.globalAlpha = clamp((t - 2.6) / 0.5, 0, 1); drawLogo(g, 92, 5); g.globalAlpha = 1; }
+  },
+  dawn(g, t) {
+    cutSky(g, ['#1b0a33', '#3a0f44', '#7a1f48', '#c2304a', '#ff6a2a', '#ffb13b']);
+    cutDisc(g, 150, 232 - Math.min(t, 4.5) * 18, 34, '#ffd23f', true, '#ff6a2a');
+    cutSkyline(g, t * 2, 240, 40, 100, '#1a0d26', '#ffcf7a', 11, 0.08);
+    cutTower(g, 300 - t * 3, 240, 52, 0);
+    for (let i = 0; i < 6; i++) { const x = (hash(i, 40) * BW + t * 12) % (BW + 20) - 10, y = 60 + hash(i, 41) * 60, f = Math.floor(rt * 4 + i) % 2; R2(g, x, y, 2, 1, '#1a0d26'); R2(g, x - 2, y - f, 2, 1, '#1a0d26'); R2(g, x + 2, y - f, 2, 1, '#1a0d26'); }
+  },
+  walk(g, t) {
+    cutSky(g, ['#3a0f44', '#7a1f48', '#c2304a', '#ff8a3a', '#ffc070']);
+    cutDisc(g, 380, 140, 30, '#ffe39a', true, '#ff8a3a');
+    cutSkyline(g, t * 4, 214, 30, 90, '#2a1030', '#ffcf7a', 31, 0.05);
+    R2(g, 0, 200, BW, 40, '#1a0d1e'); R2(g, 0, 200, BW, 2, '#ffb13b');
+    const s = 3, hx = 90 + t * 16, bob = Math.abs(Math.sin(t * 5)) * 2;
+    heroSprite(g, hx, 200 - HERO.length * s - bob, s, t, { rim: '#ffb13b' });
+    g.globalAlpha = 0.35; R2(g, hx + 6, 202, HERO[0].length * s - 6, 2, '#000'); g.globalAlpha = 1;
+  },
+};
+function drawCut(g) {
+  if (!cs) return;
+  const P = CUTS[cs.id][cs.i], t = cs.t;
+  g.fillStyle = '#000'; g.fillRect(0, 0, BW, BH);
+  g.save(); g.beginPath(); g.rect(0, 30, BW, 210); g.clip();
+  CUT_DRAW[P.d](g, t);
+  g.restore();
+  // scanline shimmer + fade between shots
+  g.fillStyle = 'rgba(0,0,0,0.18)'; for (let y = 30; y < 240; y += 2) g.fillRect(0, y, BW, 1);
+  if (t < 0.45) { g.fillStyle = `rgba(0,0,0,${1 - t / 0.45})`; g.fillRect(0, 0, BW, BH); }
+  g.fillStyle = '#000'; g.fillRect(0, 0, BW, 30); g.fillRect(0, 240, BW, 30);
+  let n = Math.floor(t * 30);
+  P.s.forEach((line, i) => { const k = clamp(n, 0, line.length); n -= line.length + 1; if (k > 0) txt(g, line.slice(0, k), BW / 2, 244 + i * 11, 1, i === P.s.length - 1 && P.s.length > 1 ? '#ffd23f' : '#ffffff', 'center'); });
+  const done = t * 30 >= cutLen(P);
+  if (done && blink(2)) txt(g, '►', BW - 14, 256, 1, '#00f0ff');
+  txt(g, (cs.i + 1) + '/' + CUTS[cs.id].length, BW - 8, 11, 1, '#55607f', 'right');
+  txt(g, inputMode === 'pad' ? 'A NEXT  ·  B SKIP' : inputMode === 'touch' ? 'TAP NEXT' : 'ENTER NEXT  ·  ESC SKIP', 8, 11, 1, '#55607f');
+  if (inputMode === 'touch') hit(BW - 60, 0, 60, 28, () => cutInput('back'));
+}
 function drawTitle(g) {
   g.fillStyle = 'rgba(4,3,12,0.62)'; g.fillRect(0, 0, BW, BH);
   txt(g, '1UP', 40, 6, 1, '#ff3355'); txt(g, zp(score, 7), 40, 15, 1, '#ffffff');
@@ -2048,30 +2298,31 @@ function drawTitle(g) {
   drawLogo(g, 40, 6);
   txt(g, 'ONE CUT  ·  NO MERCY  ·  NO END', BW / 2, 98, 1, '#ff2a85', 'center');
   MENU_ITEMS.forEach((m, i) => {
-    const y = 107 + i * 15, sel = i === menuSel;
+    const y = 106 + i * 14, sel = i === menuSel;
     if (sel) {
       g.fillStyle = 'rgba(0,240,255,0.10)'; g.fillRect(BW / 2 - 100, y - 1, 200, 15);
       g.fillStyle = '#00f0ff'; g.fillRect(BW / 2 - 100, y - 1, 2, 15); g.fillRect(BW / 2 + 98, y - 1, 2, 15);
       glowTxt(g, m, BW / 2, y, 2, '#ffffff', '#00f0ff', 'center', 5);
       if (blink(3)) { txt(g, '►', BW / 2 - 92, y, 2, '#ffd23f', 'left', null); txt(g, '◄', BW / 2 + 92, y, 2, '#ffd23f', 'right', null); }
     } else txt(g, m, BW / 2, y, 2, m === 'ZEN MODE' ? '#3f8a6a' : '#5f6a90', 'center');
-    hit(BW / 2 - 100, y - 1, 200, 15, () => { menuSel = i; menuInput('ok'); }, () => { if (menuSel !== i) { menuSel = i; sfx('blip'); } });
+    hit(BW / 2 - 100, y - 1, 200, 14, () => { menuSel = i; menuInput('ok'); }, () => { if (menuSel !== i) { menuSel = i; sfx('blip'); } });
   });
   const desc = [
     '3 LIVES. ROOMS FOREVER. CHASE THE HIGH SCORE.',
     'TODAY ' + dayStr() + '  ·  SAME ROOMS FOR EVERYONE  ·  BEST ' + (prog.daily && prog.daily.d === dayStr() ? zp(prog.daily.s, 7) : '-------'),
     levelsCleared() + '/' + NLEVELS + ' CLEARED  ·  ' + sRanks() + ' S-RANKS  ·  BEAT THE PAR TIME',
     'BONUS  ·  NO DEATH. NO CLOCK. JUST FLOW.',
+    'WATCH THE INTRO' + (prog.ending ? ' AND THE ENDING' : '  ·  CLEAR ROOM 30 OR LEVEL 30 FOR THE ENDING'),
     'EQUIPPED: ' + SKINS[prog.skin].name + '  ·  ' + unlockedSnapshot().filter(Boolean).length + '/' + SKINS.length + ' UNLOCKED',
     'TOP 10 OPERATORS. CAN YOU TAKE #1?',
     'CONTROLS AND ENEMY INTEL',
   ][menuSel];
-  txt(g, desc, BW / 2, 215, 1, '#ffd23f', 'center');
+  txt(g, desc, BW / 2, 220, 1, '#ffd23f', 'center');
   // tiny skin preview beside the menu
   g.save(); g.setTransform(0.9, 0, 0, 0.9, BW / 2 + 150, 196);
   drawPlayer(g, { x: -8, y: -36, w: 16, h: 36, face: -1, state: 'idle', anim: rt, alive: true, vx: 0, hold: null, slashAng: 0 }, 0);
   g.restore();
-  if (blink(2)) txt(g, inputMode === 'touch' ? 'TAP TO SELECT' : inputMode === 'pad' ? 'PRESS A' : 'PRESS ENTER', BW / 2, 232, 1, '#ffffff', 'center');
+  if (blink(2)) txt(g, inputMode === 'touch' ? 'TAP TO SELECT' : inputMode === 'pad' ? 'PRESS A' : 'PRESS ENTER', BW / 2, 234, 1, '#ffffff', 'center');
   txt(g, '© 2026 VOLTEDGE', 8, BH - 12, 1, '#55607f'); txt(g, 'FREE PLAY', BW - 8, BH - 12, 1, '#55607f', 'right');
   txt(g, 'V CRT  M SOUND', BW / 2, BH - 12, 1, '#55607f', 'center');
 }
@@ -2280,7 +2531,7 @@ function frame(now) {
   const rts = (state === 'play' || state === 'dead') ? ts : state === 'rewind' ? -2.5 : state === 'volt' ? 0.05 : 1;
   for (const r of rain) { const sp = 500 + 700 * r.z; r.y += sp * rdt * rts; r.x -= sp * 0.18 * rdt * rts; if (r.y > VH + 20) { r.y = -20; r.x = rand(VW + 120); } if (r.y < -30) { r.y = VH + 10; r.x = rand(VW + 120); } if (r.x < -30) r.x += VW + 60; if (r.x > VW + 130) r.x -= VW + 60; }
 
-  if (MENU_STATES.includes(state) || state === 'scores' || state === 'initials') { W.camX = (Math.sin(rt * 0.1) * 0.5 + 0.5) * (W.worldW - VW); }
+  if (MENU_STATES.includes(state) || state === 'scores' || state === 'initials') { W.camX = (Math.sin(rt * 0.1) * 0.5 + 0.5) * (W.worldW - VW); if (state === 'cutscene' && cs) updCut(rdt); }
   else if (state === 'play' || state === 'dead') {
     if (state === 'play') { runTime += rdt; W.cardT += rdt; if (comboT > 0) { comboT -= rdt; if (comboT <= 0) combo = 0; } style = Math.max(0, style - rdt * (style > 4 ? 0.4 : 0.22)); if (W.kc) W.kc.t += rdt; }
     const p = W.player, kcOn = !!(W.kc && W.kc.t < 0.95);
@@ -2319,7 +2570,7 @@ function frame(now) {
   else if (state === 'scores') { if (stT > 12) goTitle(); }
   if (W) { W.shake = Math.max(0, W.shake - rdt * 40); W.flash = Math.max(0, W.flash - rdt * 3); }
   if (AU.ctx) {
-    const f = (state === 'rewind' || state === 'dead' || state === 'gameover') ? 380 : (ts < 0.9 && state === 'play') ? 650 : state === 'volt' ? 900 : (state === 'pause' || state === 'tally') ? 1800 : mode === 'zen' ? 2600 : 16000;
+    const f = (state === 'rewind' || state === 'dead' || state === 'gameover') ? 380 : (ts < 0.9 && state === 'play') ? 650 : state === 'volt' ? 900 : (state === 'pause' || state === 'tally') ? 1800 : state === 'cutscene' ? 2200 : mode === 'zen' ? 2600 : 16000;
     if (f !== AU.lastF) { AU.mf.frequency.setTargetAtTime(f, AU.ctx.currentTime, 0.06); AU.lastF = f; }
   }
   render();
@@ -2337,6 +2588,7 @@ function render() {
   else if (state === 'levels') drawLevels(bx);
   else if (state === 'skins') drawSkins(bx);
   else if (state === 'howto') drawHowTo(bx);
+  else if (state === 'cutscene') drawCut(bx);
   else if (state === 'cover') drawCover(bx, coverV);
   else if (state === 'initials') drawInitials(bx);
   else if (state === 'scores') drawScores(bx);
@@ -2352,7 +2604,7 @@ resize();
 loadRoom(1);
 window.__VE = { mouse, keys, press, touch, pad, get W() { return W; }, get state() { return state; }, set state(v) { state = v; }, startGame, loadRoom, genRoom,
   get history() { return history; }, get score() { return score; }, set score(v) { score = v; }, set volt(v) { volt = v; }, get volt() { return volt; }, get AU() { return AU; }, get ts() { return ts; }, get room() { return room; }, set room(v) { room = v; }, nextRoom, roomClear,
-  get lives() { return lives; }, set lives(v) { lives = v; }, scores: () => scores, cover(v = 0) { coverV = v; state = 'cover'; }, get prog() { return prog; }, startLevel, menuInput, get mode() { return mode; }, get style() { return style; }, set style(v) { style = v; } };
+  get lives() { return lives; }, set lives(v) { lives = v; }, scores: () => scores, cover(v = 0) { coverV = v; state = 'cover'; }, get prog() { return prog; }, startLevel, menuInput, get mode() { return mode; }, get style() { return style; }, startCut, get cs() { return cs; }, get menuSel() { return menuSel; }, set menuSel(v) { menuSel = v; }, set style(v) { style = v; } };
 if ('serviceWorker' in navigator && location.protocol.startsWith('http') && !/localhost|127\.0\.0\.1/.test(location.hostname)) navigator.serviceWorker.register('sw.js').catch(() => { });
 requestAnimationFrame(frame);
 })();

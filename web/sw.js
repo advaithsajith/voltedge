@@ -1,5 +1,5 @@
 // VOLTEDGE offline cache. Bump VERSION when shipping a new build.
-const VERSION = 'voltedge-v3';
+const VERSION = 'voltedge-v4';
 const FILES = ['./', './index.html', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png', './icons/icon-maskable-512.png', './icons/apple-touch-icon.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(VERSION).then(c => c.addAll(FILES))); self.skipWaiting(); });
 self.addEventListener('activate', e => {

@@ -23,6 +23,7 @@ You die in one hit. So does everyone else. Cut bullets back at whoever fired the
 - **Endless Run**: infinite procedurally generated rooms across 8 sectors (Neon Stacks, Underline Metro, Biodome 9, Data Vault, Skydeck, Sakura Grid, Solar Foundry, Frost Core), including open arena halls with floating platforms and jump pads. 3 lives, extra life every 5 rooms, room modifiers (LOW-G, BLACKOUT, OVERDRIVE) for bonus multipliers, and an arcade top-10 table with initials.
 - **Daily Run**: one seeded run per day, the same rooms for everyone. Your best score for the day is saved.
 - **Zen Mode** (bonus): no death, no clock, enemies that never fight back. Just flow.
+- **Story cutscenes**: a pixel-art intro and an ending told in animated still shots (replay them from STORY).
 - **Level Select**: 30 fixed levels with par times and S/A/B/C ranks. Clear one to unlock the next.
 - **10 unlockable skins**: earned by reaching deeper rooms, racking up kills and collecting S-ranks.
 - **Arc Hook** grapple: zip to walls and ceilings, or hook an enemy and yank yourself in for the kill.

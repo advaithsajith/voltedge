@@ -91,6 +91,7 @@ VOLTEDGE drops you into an endless stack of procedurally generated neon rooms. C
 - **ENDLESS RUN**: infinite procedural rooms. 3 lives, a 1UP every 5 rooms, random room modifiers (LOW-G, BLACKOUT, OVERDRIVE) that multiply your score, and a top-10 arcade table.
 - **DAILY RUN**: one seeded run per day, the same rooms for everyone.
 - **ZEN MODE** (bonus): no death, no clock, enemies never fight back. Just flow.
+- **STORY**: a pixel-art intro and ending told in animated still shots.
 - **LEVEL SELECT**: 30 fixed levels with par times. Beat the clock for an **S-RANK**.
 - **SKINS**: 10 suits to unlock by going deeper, killing more and ranking higher.
 
