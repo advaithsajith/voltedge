@@ -2427,10 +2427,10 @@ function drawCode(g) {
   backBtn(g);
 }
 // ---------------------------------------------------------------- online leaderboard (optional backend; see docs/LEADERBOARD.md)
-const LB = Object.assign({ url: '', key: '' }, window.VOLTEDGE_LB || {});
+const LB = Object.assign({ url: 'https://vrfhatowwplzunsgpwzl.supabase.co', key: 'sb_publishable_xPXj1OifgUxdjCj9n5seOA_zNzLaOIj' }, window.VOLTEDGE_LB || {});   // public, read/insert-only key
 const lbOn = () => !!(LB.url && LB.key);
 let lbData = { endless: null, daily: null }, lbTab = 0, lbErr = '';
-const lbHead = () => ({ apikey: LB.key, Authorization: 'Bearer ' + LB.key });
+const lbHead = () => ({ apikey: LB.key });
 async function lbFetch(kind) {
   if (!lbOn()) return;
   const q = kind === 'daily' ? '&mode=eq.daily&day=eq.' + dayStr() : '&mode=eq.endless';
