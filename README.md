@@ -23,6 +23,10 @@ You die in one hit. So does everyone else. Cut bullets back at whoever fired the
 - **Endless Run**: infinite procedurally generated rooms across 8 sectors (Neon Stacks, Underline Metro, Biodome 9, Data Vault, Skydeck, Sakura Grid, Solar Foundry, Frost Core), including open arena halls with floating platforms and jump pads. 3 lives, extra life every 5 rooms, room modifiers (LOW-G, BLACKOUT, OVERDRIVE) for bonus multipliers, and an arcade top-10 table with initials.
 - **Daily Run**: one seeded run per day, the same rooms for everyone. Your best score for the day is saved.
 - **Zen Mode** (bonus): no death, no clock, enemies that never fight back. Just flow.
+- **Bosses** every 10th room: the WARDEN (charges, ground-slam shockwaves), HYDRA (gunship with a sweeping laser and drone escorts) and the HALCYON CORE (shielded, bullet rings, ceiling lasers). They return tougher after room 30.
+- **Upgrades**: after every Endless or Daily room, pick 1 of 3 perks (double jump, ricochet, second wind, long hook and 8 more).
+- **Extras and Ultimate mode**: replay the story, or enter the dev code to unlock cheats (god mode, infinite volt, all levels, boss rush...). Cheated runs never save scores.
+- **Online leaderboard** (optional): WORLD and TODAY boards. See [docs/LEADERBOARD.md](docs/LEADERBOARD.md).
 - **Story cutscenes**: a pixel-art intro and an ending told in animated still shots (replay them from STORY).
 - **Level Select**: 30 fixed levels with par times and S/A/B/C ranks. Clear one to unlock the next.
 - **10 unlockable skins**: earned by reaching deeper rooms, racking up kills and collecting S-ranks.
